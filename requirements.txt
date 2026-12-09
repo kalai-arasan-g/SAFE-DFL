@@ -1,0 +1,16 @@
+# Python 3.10 or newer. Install PyTorch first, from the CPU index (a GPU is not used):
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+# Versions used for the paper: Python 3.10.12, torch 2.14.0 (CPU), numpy 1.26.4, pandas 2.2.3, scipy 1.15.2,
+# cvxpy 1.7.5, clarabel 0.11.1, lightgbm 4.7.0, statsmodels 0.14.4, matplotlib 3.7.5.
+numpy>=1.26,<2
+pandas>=2.1
+pyarrow>=14
+scipy>=1.11
+cvxpy>=1.5
+clarabel>=0.7
+lightgbm>=4.0
+statsmodels>=0.14
+matplotlib>=3.7
+requests>=2.31
+pytest>=7
+jupyter

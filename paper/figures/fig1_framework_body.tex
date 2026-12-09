@@ -1,0 +1,97 @@
+% ===================== Figure 1: framework overview =====================
+\begin{tikzpicture}[x=1cm, y=1cm,
+  font=\sffamily\scriptsize, >={Stealth[length=2mm]},
+  box/.style={draw=#1!65!black, fill=#1!16, rounded corners=2pt, align=center, line width=0.6pt, inner sep=2.5pt},
+  box/.default=gray,
+  hdr/.style={draw=#1!70!black, fill=#1!70!black, text=white, rounded corners=2pt, align=center, font=\sffamily\scriptsize\bfseries, inner sep=3pt},
+  arr/.style={->, line width=0.75pt, draw=black!75},
+  dim/.style={font=\sffamily\tiny, text=black!65},
+  panel/.style={draw=black!75, rounded corners=7pt, line width=0.9pt},
+  ptitle/.style={font=\sffamily\small\bfseries, anchor=south west}]
+
+% ================================================================ panel frames
+\draw[panel] (0,0.3) rectangle (11.2,-5.4);
+\node[ptitle] at (0.15,-5.35) {a) Data and feature construction};
+\draw[panel] (11.6,0.3) rectangle (19.9,-5.4);
+\node[ptitle] at (11.75,-5.35) {b) Market environment};
+\draw[panel, draw=green!45!black, line width=1.2pt] (0,-6.0) rectangle (13.3,-14.1);
+\node[ptitle, text=green!35!black] at (0.15,-14.05) {c) Proposed framework: SAFE-DFL (each re-estimation)};
+\draw[panel] (13.7,-6.0) rectangle (19.9,-14.1);
+\node[ptitle] at (13.85,-14.05) {d) Test period};
+
+% ================================================================ (a)
+\node[hdr=red, text width=1.6cm] (nse) at (1.0,-1.0) {NSE daily\\bhavcopy\\1997--2025};
+\node[box=orange, minimum width=2.5cm] (ca) at (3.75,-1.0) {Corporate actions,\\cash dividends, exits\\(merger 0\%, delist $-30\%$)};
+\node[box=orange, minimum width=2.2cm] (liq) at (6.85,-1.0) {Liquidity ranking\\3-month median\\traded value};
+\node[box=yellow, text width=1.75cm] (U) at (9.95,-0.55) {$U_t$: top 500\\(training)};
+\node[box=yellow, text width=1.75cm] (P) at (9.95,-1.55) {$P_t$: top 200\\(portfolio)};
+\draw[arr] (nse) -- (ca); \draw[arr] (ca) -- (liq);
+\draw[arr] (liq.east) -- ++(0.25,0) |- (U.west);
+\draw[arr] (liq.east) -- ++(0.25,0) |- (P.west);
+
+
+\node[box=green, minimum width=3.0cm] (chars) at (3.75,-3.15) {\textbf{14 characteristics}\\momentum $|$ risk $|$ liquidity\\rank-mapped to $[-1,1]$\\+ missing-value flag $\iota_{i,t}$};
+\node[box=green, minimum width=2.4cm] (macro) at (7.2,-3.15) {\textbf{4 macro states} $\tilde z_t$\\short rate, log RV,\\$\Delta\log$ INR/USD,\\$\Delta\log$ Brent};
+\node[box=gray, minimum width=1.8cm] (ext) at (9.95,-3.15) {IIMA library\\($r_f$, market)\\FRED};
+\draw[arr] (ca) -- node[right, dim] {within $U_t$} (chars);
+\draw[arr] (ext) -- (macro);
+\node[box=teal, minimum width=5.2cm] (A) at (5.6,-4.6) {\textbf{Input tensor}\quad $a_{i,t}=(x_{i,t},\,\iota_{i,t},\,\tilde z_t)$,\quad size $(n_t\times 19)$, $n_t=|U_t|$};
+\draw[arr] (chars.south) -- (chars.south |- A.north);
+\draw[arr] (macro.south) -- (macro.south |- A.north);
+
+% ================================================================ (b)
+\node[hdr=blue, text width=3.3cm] (rm) at (13.6,-0.25) {Factor risk model};
+\node[box=blue, text width=3.35cm] (reg) at (13.6,-1.2) {Daily WLS regression on\\market (Dimson $\beta$), sectors,\\5 styles; + 3 PCA factors};
+\node[box=blue, text width=3.35cm] (cov) at (13.6,-2.5) {$F_t$: EW covariance (HL 90d),\\Newey--West 2 lags\\$D_t$: shrunk specific var.};
+\node[box=blue, text width=3.35cm] (sig) at (13.6,-3.75) {$\Sigma_t=21\,(B_tF_tB_t^{\top}+D_t)$\\$+\,10^{-6}I$,\ \ size $(N_t\times N_t)$};
+\draw[arr] (rm) -- (reg); \draw[arr] (reg) -- (cov); \draw[arr] (cov) -- (sig);
+\node[hdr=violet, text width=3.3cm] (cm) at (17.75,-0.25) {Cost and limit model};
+\node[box=violet, minimum width=3.35cm] (lin) at (17.75,-1.2) {Linear $c_{i,t}$: dated STT, fees,\\stamp duty, brokerage 5 bp\\+ $\tfrac12$ Corwin--Schultz spread};
+\node[box=violet, minimum width=3.35cm] (imp) at (17.75,-2.5) {Impact $k_{i,t}|d|^{3/2}$, with\\$k_{i,t}=Y\sigma_{i,t}\sqrt{\mathrm{AUM}_t/\mathrm{ADV}_{i,t}}$};
+\node[box=violet, minimum width=3.35cm] (cap) at (17.75,-3.75) {$u_{i,t}=\min(5\%,\,0.1\,\mathrm{ADV}/\mathrm{AUM})$\\sector $\le 30\%$, cash $0$--$10\%$};
+\draw[arr] (cm) -- (lin); \draw[arr] (lin) -- (imp); \draw[arr] (imp) -- (cap);
+\draw[arr, dashed] (P.east) -- (11.6,-1.55) node[pos=0.5, above, dim] {$P_t$};
+\node[dim] at (15.7,-4.75) {AUM$_t$ = INR 1,000 crore scaled by market liquidity};
+
+% ================================================================ (c)
+\node[box=green, text width=2.8cm] (wf) at (1.65,-7.35) {\textbf{Step 1: forecasts}\\5 MLPs (32-16-8), loss\\$-$RNC $+$ 0.1 Huber,\\trained on $U_t$ $\to m_{i,t}$};
+\node[box=orange, minimum width=3.9cm] (cal) at (5.95,-7.35) {\textbf{Step 2: Forecast scaling}\\[2pt]$\mu_{i,t}=\bar m_t+\kappa\,(m_{i,t}-\bar m_t)$\\[2pt]$\kappa\in\{1,2,4,\dots,128\}$};
+\node[box=blue, minimum width=3.4cm] (layer) at (11.0,-7.35) {\textbf{Cost-aware portfolio problem}\\[2pt]$\max_w\ \mu_t^{\top}w-\frac{\gamma}{2}w^{\top}\Sigma_t w$\\$-\sum_i C_{i,t}(w_i-w^+_{i,t})$\\[2pt]SOCP (Clarabel) + active-set\\Newton refinement};
+\draw[arr] (wf) -- node[above, dim] {$m_t$} (cal);
+\draw[arr] (cal) -- node[above, dim] {$\mu_t$} (layer);
+
+\node[box=yellow, minimum width=3.4cm] (path) at (11.0,-9.75) {\textbf{Sequential net-return path}\\[2pt]$R^{\mathrm{net}}_{t+1}=w_t^{\top}r_{t+1}-\sum_i C_{i,t}$\\$w^+_{t+1}=\mathrm{drift}(w_t,\,r_{t+1})$};
+\draw[arr] ([xshift=-6mm]layer.south) -- node[left, dim] {$w_t$} ([xshift=-6mm]path.north);
+\draw[arr, red!70!black] ([xshift=6mm]path.north) -- node[right, dim, text=red!60!black] {$w^+_{t+1}$} ([xshift=6mm]layer.south);
+
+\node[box=pink, minimum width=3.9cm] (val) at (5.95,-9.75) {\textbf{Choice of scale on validation}\\[2pt]$U_{\mathrm{val}}(\kappa)=\widehat{\mathrm{E}}[R^{\mathrm{net}}]-\frac{\gamma}{2}\widehat{\mathrm{Var}}[R^{\mathrm{net}}]$\\$\kappa^*=\arg\max_\kappa U_{\mathrm{val}}(\kappa)$ (24 months)};
+\draw[arr] (path.west) -- node[above, dim] {$R^{\mathrm{net}}$} (val.east);
+\draw[arr, green!45!black, line width=1pt] (val.north) -- node[right, dim, text=green!35!black] {$\kappa^*$} (cal.south);
+\node[box=gray, text width=2.8cm] (gam) at (1.65,-9.75) {\textbf{Risk aversion}\\$\gamma=\mu_0/\sigma_m^2$,\\$\mu_0=0.5\%$ a month\\(not tuned)};
+\draw[arr] (gam) -- node[above, dim] {$\gamma$} (val);
+
+% step 3: end-to-end fine-tuning
+\draw[green!45!black, rounded corners=5pt, line width=0.9pt] (0.2,-11.25) rectangle (13.1,-13.55);
+\node[font=\sffamily\tiny\bfseries, text=green!35!black, anchor=north east] at (13.0,-11.3) {STEP 3: END-TO-END FINE-TUNING};
+\node[box=green, text width=2.8cm] (e1) at (1.75,-12.55) {\textbf{Start}\\Stage 1 weights and\\scale $\kappa^*$ (= S-PTO\\portfolio)};
+\node[box=purple, minimum width=3.9cm] (e2) at (5.95,-12.55) {\textbf{Loss}\\$-U(R^{\mathrm{net}}\ \text{path})\ +\ w_F\,(-\mathrm{RNC})$\\$w_F$ set by gradient norms\\blocks of 60--72 training months};
+\node[box=blue, minimum width=3.4cm] (e3) at (10.85,-12.55) {\textbf{Train all weights}\\exact KKT gradients through\\the whole path (Adam);\\early stop on validation $U$};
+\draw[arr] (e1) -- (e2);
+\draw[arr] (e2) -- (e3);
+\draw[arr, green!45!black, line width=1pt] (val.south) -- node[right, dim, text=green!35!black] {$\kappa^*$, $\gamma$} (e2.north);
+
+% ================================================================ (d)
+\node[box=gray, minimum width=5.2cm] (lock) at (16.8,-6.95) {\textbf{Settings fixed} before the test run\\(configuration + SHA-256 hash)};
+\node[box=green, minimum width=5.2cm] (final) at (16.8,-8.3) {SAFE-DFL: fine-tuned network ensemble\\$\to$ forecasts $\mu_t$ for each month};
+\node[box=blue, minimum width=5.2cm] (dep) at (16.8,-9.65) {Cost-aware portfolio $\to w_t$\\net excess return in month $t+1$};
+\node[box=yellow, minimum width=5.2cm] (ref) at (16.8,-11.05) {\textbf{Re-estimation every 3 years}\\2007, 2010, \dots, 2022 (expanding window)\\Test: Jan 2008 -- Dec 2025 (216 months)};
+\node[box=gray, minimum width=5.2cm, dashed] (bench) at (16.8,-12.75) {\textbf{Benchmarks on the same path:} S-PTO ($\kappa^*$),\\PTO ($\kappa=1$), D-E2E, EI-DFL, other scaling\\rules and forecasters, EW and TVW market};
+\draw[arr] (lock) -- (final); \draw[arr] (final) -- (dep); \draw[arr] (dep) -- (ref);
+\draw[arr, line width=1.1pt] (e3.east) -- (13.45,-12.55) |- (lock.west);
+
+% ================================================================ cross-panel links
+\draw[arr, line width=1.0pt] (A.south) -- ++(0,-0.5) -| (wf.north);
+\draw[arr, line width=1.0pt] (sig.south) -- (13.6,-5.75) -| ([xshift=-0.6cm]layer.north);
+\draw[arr, line width=1.0pt] (cap.south) -- (17.75,-5.7) -- (11.6,-5.7) -| ([xshift=0.6cm]layer.north);
+\node[dim, fill=white, inner sep=1pt] at (12.35,-5.92) {$\Sigma_t$, $C_{i,t}$, $u_{i,t}$};
+\end{tikzpicture}

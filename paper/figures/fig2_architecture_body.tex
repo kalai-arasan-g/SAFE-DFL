@@ -1,0 +1,104 @@
+% ===================== Figure 2: Stage 1 network and calibration map =====================
+\begin{tikzpicture}[x=1cm, y=1cm,
+  font=\sffamily\scriptsize, >={Stealth[length=2mm]},
+  box/.style={draw=#1!65!black, fill=#1!16, rounded corners=2pt, align=center, line width=0.6pt, inner sep=3pt},
+  lin/.style={draw=green!40!black, fill=green!45!black!55, text=white, trapezium, trapezium angle=75, align=center, inner sep=2.5pt, line width=0.6pt, font=\sffamily\scriptsize\bfseries},
+  drop/.style={draw=yellow!50!black, fill=yellow!55, chamfered rectangle, chamfered rectangle xsep=2cm, align=center, inner sep=1.5pt, line width=0.6pt},
+  arr/.style={->, line width=0.75pt, draw=black!75},
+  dim/.style={font=\sffamily\tiny, text=black!70, anchor=west},
+  panel/.style={draw=black!75, rounded corners=7pt, line width=0.9pt},
+  ptitle/.style={font=\sffamily\small\bfseries, anchor=south west}]
+
+% ------------------------------------------------------------------ (a) Stage 1
+\draw[panel] (0,0.3) rectangle (8.2,-12.5);
+\node[ptitle] at (0.15,-12.45) {a) Forecasting network of SAFE-DFL (Steps 1 and 3)};
+
+\node[box=orange, minimum width=3.4cm] (in) at (2.4,-0.3) {\textbf{Input features} $a_{i,t}$\\14 ranks + 1 flag + 4 macro};
+\node[dim] at ([xshift=1mm]in.south) [anchor=north west] {$(n_t\times 19)$, stocks in $U_t$};
+\node[lin, minimum width=3.0cm] (l1) at (2.4,-1.65) {Linear $19\to32$ + ReLU};
+\node[drop] (d1) at (2.4,-2.5) {Dropout ($p=0.1$)};
+\node[lin, minimum width=3.0cm] (l2) at (2.4,-3.45) {Linear $32\to16$ + ReLU};
+\node[drop] (d2) at (2.4,-4.3) {Dropout ($p=0.1$)};
+\node[lin, minimum width=3.0cm] (l3) at (2.4,-5.25) {Linear $16\to8$ + ReLU};
+\node[drop] (d3) at (2.4,-6.1) {Dropout ($p=0.1$)};
+\node[lin, minimum width=3.0cm, fill=teal!60!black] (l4) at (2.4,-7.05) {Linear $8\to1$ (output)};
+\draw[arr] (in) -- (l1);
+\draw[arr] (l1) -- node[dim, right] {$(n_t\times32)$} (d1);
+\draw[arr] (d1) -- (l2);
+\draw[arr] (l2) -- node[dim, right] {$(n_t\times16)$} (d2);
+\draw[arr] (d2) -- (l3);
+\draw[arr] (l3) -- node[dim, right] {$(n_t\times8)$} (d3);
+\draw[arr] (d3) -- (l4);
+\node[rounded corners=5pt, line width=0.7pt, fit=(l1)(d1)(l2)(d2)(l3)(d3)(l4), inner xsep=8pt, inner ysep=5pt] (mlp) {};
+\begin{scope}[on background layer]
+\foreach \k in {4,3,2,1}{
+  \draw[black!40, rounded corners=5pt, fill=gray!6] ([xshift=\k*1.6mm, yshift=-\k*1.6mm]mlp.north west) rectangle ([xshift=\k*1.6mm, yshift=-\k*1.6mm]mlp.south east);
+}
+\draw[black!70, rounded corners=5pt, line width=0.7pt, fill=white] (mlp.north west) rectangle (mlp.south east);
+\end{scope}
+\node[font=\sffamily\tiny\bfseries, fill=white, inner sep=1pt] at (mlp.north) {MLP $g(\cdot;\phi_j)$};
+
+\node[box=blue, minimum width=3.4cm] (ens) at (2.4,-8.9) {\textbf{Ensemble mean}\\$m_{i,t}=\frac{1}{5}\sum_{j=1}^{5}g(a_{i,t};\phi_j)$};
+\draw[arr] ([yshift=-1.6*4mm]mlp.south) -- node[dim, right] {5 seeds, each $(n_t\times1)$} (ens);
+\node[box=orange, minimum width=3.4cm] (out) at (2.4,-10.55) {\textbf{Forecast} $m_t$ for $P_t$\\(walk-forward $m^{\mathrm{oos}}_t$ for EI-DFL)};
+\draw[arr] (ens) -- node[dim, right] {keep $P_t$: $(N_t\times1)$} (out);
+
+% training box
+\node[box=pink, align=left, minimum width=3.0cm, anchor=north west] (loss) at (5.0,-0.1) {\textbf{Training loss}\\[2pt]
+$\mathcal{L}_1=-\overline{\mathrm{RNC}}_t$\\$\quad+\,0.1\cdot\overline{\mathrm{Huber}}_{\delta_t}(g-r)$\\[3pt]
+RNC: correlation with\\rank-Gaussian returns $\tilde y_{i,t}$\\[2pt]
+$\delta_t$: cross-sectional MAD};
+\node[box=gray, align=left, minimum width=3.0cm, anchor=north west] (opt) at (5.0,-3.45) {\textbf{Optimiser}\\[2pt]
+Adam, lr $10^{-3}$,\\weight decay $10^{-4}$\\batch = 12 months\\max 300 epochs\\early stop: 20 epochs\\on validation RNC};
+\node[box=green, align=left, minimum width=3.0cm, anchor=north west] (wfb) at (5.0,-6.75) {\textbf{Walk-forward refits}\\[2pt]
+window $W_k$ grows by\\12 months; macro states\\standardised on $W_k$ only};
+\draw[arr, dashed, black!60] (loss.west) -- ++(-0.35,0) |- ([yshift=-4mm]mlp.north east);
+\draw[arr, dashed, black!60] (opt.west) -- ([xshift=6.4mm]opt.west -| mlp.east);
+
+% ------------------------------------------------------------------ (b) calibration
+\draw[panel, draw=orange!60!black, line width=1.1pt] (8.6,0.3) rectangle (17.0,-12.5);
+\node[ptitle, text=orange!40!black] at (8.75,-12.45) {b) EI-DFL benchmark: calibration map $\mu_t(\theta)$};
+
+\node[box=orange, minimum width=2.6cm] (m) at (10.3,-0.3) {Forecasts $m_t$\\$(N_t\times1)$};
+\node[box=gray, minimum width=3.6cm] (info) at (14.6,-0.3) {Stock information at $t$\\liquidity tercile $\ell(i,t)$, sector $g(i,t)$};
+\node[box=yellow, minimum width=2.6cm] (cen) at (10.3,-1.9) {\textbf{Centre}\\$\bar m_t=\frac{1}{N_t}\sum_j m_{j,t}$\\$d_{i,t}=m_{i,t}-\bar m_t$};
+\draw[arr] (m) -- (cen);
+
+\node[box=violet, minimum width=1.05cm] (s0) at (13.1,-2.0) {$s_0$\\[1pt]{\tiny 1 param}};
+\node[box=violet, minimum width=1.05cm] (sl) at (14.45,-2.0) {$s^{\mathrm{liq}}_{\ell}$\\[1pt]{\tiny 3 params}};
+\node[box=violet, minimum width=1.05cm] (sg) at (15.85,-2.0) {$s^{\mathrm{grp}}_{g}$\\[1pt]{\tiny $\approx$20 params}};
+\draw[arr] (info.south -| sl) -- (sl);
+\draw[arr] (info.south -| sg) -- (sg);
+\node[draw=violet!60!black, circle, inner sep=1pt, font=\small] (plus) at (14.45,-3.35) {$+$};
+\draw[arr] (s0.south) |- (plus.west);
+\draw[arr] (sl) -- (plus);
+\draw[arr] (sg.south) |- (plus.east);
+\node[box=violet, minimum width=3.2cm] (exp) at (14.45,-4.5) {\textbf{Scale} $\exp\big(s_0+s^{\mathrm{liq}}_{\ell(i)}+s^{\mathrm{grp}}_{g(i)}\big)$\\how boldly to act on stock $i$};
+\draw[arr] (plus) -- (exp);
+\node[draw=black!70, circle, inner sep=0.5pt, font=\small] (mul) at (10.3,-4.5) {$\odot$};
+\draw[arr] (cen) -- node[dim, right] {$d_t\ (N_t\times1)$} (mul);
+\draw[arr] (exp) -- node[above, font=\sffamily\tiny, text=black!70] {$(N_t\times1)$} (mul);
+
+\node[box=violet, minimum width=1.6cm] (a) at (13.1,-6.1) {$a$\\[1pt]{\tiny 1 param}};
+\node[draw=black!70, circle, inner sep=1pt, font=\small] (add) at (10.3,-6.1) {$+$};
+\draw[arr] (mul) -- (add);
+\draw[arr] (a) -- node[above, font=\sffamily\tiny, text=black!70] {$\bar m_t+0.01\,a$} (add);
+\node[box=teal, minimum width=5.2cm] (mu) at (11.6,-7.55) {\textbf{Calibrated forecast}\\$\mu_{i,t}(\theta)=\bar m_t+0.01a+e^{\,s_0+s^{\mathrm{liq}}_{\ell}+s^{\mathrm{grp}}_{g}}\,d_{i,t}$};
+\draw[arr] (add) -- (add |- mu.north);
+\node[box=blue, minimum width=2.6cm] (lay) at (10.3,-9.2) {To portfolio layer};
+\draw[arr] (mu.south -| lay) -- (lay);
+
+% parameter table
+\node[anchor=north west, align=left, font=\sffamily\tiny] (tab) at (12.0,-8.5) {
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}lll@{}}
+\multicolumn{3}{@{}l}{\scriptsize\bfseries Parameters $\theta$ and their role}\\\hline
+$s_0$ & 1 & overall boldness \\
+$s^{\mathrm{liq}}$ & 3 & by liquidity tercile \\
+$s^{\mathrm{grp}}$ & $\approx$20 & by sector (one group\\ & & for unclassified) \\
+$a$ & 1 & level shift / cash \\\hline
+total & $\approx$25 & start $\theta_0=(\log\kappa^*,0,\dots)$\\
+\end{tabular}};
+
+\node[box=gray, minimum width=7.6cm, align=center] (note) at (12.8,-11.05) {At $\theta_0$ the map equals S-PTO with $\kappa^*$;\\EI-DFL moves away only where the penalised objective\\on out-of-sample forecasts improves.};
+\end{tikzpicture}

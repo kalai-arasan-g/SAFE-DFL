@@ -1,0 +1,104 @@
+{
+ "_comment": "Settings of the whole study. 'stage1': Step 1 network ensemble. 'kappa_grid': Step 2 scale grid. 'stage2': training settings shared by Step 3 of SAFE-DFL (finetune.py) and the EI-DFL benchmark. 'grid', 'meta', 'gate': the EI-DFL benchmark (calibration map with Euler penalty, Student-t reward). All values were fixed on development data (to December 2007) before the test period was used.",
+ "version": "v5",
+ "gamma_rule": "implied",
+ "refit_years": [
+  2007,
+  2010,
+  2013,
+  2016,
+  2019,
+  2022
+ ],
+ "last_target": "2025-12",
+ "stage1": {
+  "seeds": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "wd": 0.0001,
+  "max_epochs": 300,
+  "patience": 20
+ },
+ "stage2": {
+  "lr": 0.0003,
+  "alpha": 0.0,
+  "b_prior": [
+   0.005,
+   "inf"
+  ],
+  "starts_per_epoch": 36,
+  "smooth": 3,
+  "max_epochs": 30,
+  "patience": 8,
+  "init_scale": "kappa",
+  "learn_scale": true,
+  "trainable": "last"
+ },
+ "grid": [
+  {
+   "name": "A_meta_E0.3",
+   "lam_E": 0.3,
+   "ridge": 0.1,
+   "wd": 0.0,
+   "l2sp": 0.0,
+   "lam_S": 0.0
+  },
+  {
+   "name": "E_meta_E0",
+   "lam_E": 0.0,
+   "ridge": 0.1,
+   "wd": 0.0,
+   "l2sp": 0.0,
+   "lam_S": 0.0
+  }
+ ],
+ "tuning_seeds": [
+  0
+ ],
+ "test_seeds": [
+  0
+ ],
+ "kappa_grid": [
+  1,
+  2,
+  4,
+  8,
+  16,
+  32,
+  64,
+  128
+ ],
+ "burnin": {
+  "lengths": [
+   6,
+   12,
+   24,
+   36
+  ],
+  "full_max_months": 120,
+  "cap": 36
+ },
+ "bootstrap": {
+  "draws": 5000,
+  "pricing_draws": 2000,
+  "mean_block": 6
+ },
+ "time_budget_min": 1380,
+ "torch_threads": 2,
+ "gate": true,
+ "method": "meta",
+ "meta": {
+  "init_months": 36,
+  "step_months": 12,
+  "iters": 60,
+  "lr": 0.05,
+  "burn": 6,
+  "ridge": 0.1,
+  "objective": "student_t",
+  "nu": 3.0
+ }
+}

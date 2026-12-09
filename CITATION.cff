@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the paper below."
+title: "SAFE-DFL: code for 'Cost-aware end-to-end learning for machine learning portfolios: Evidence from Indian equities'"
+authors:
+  - family-names: "[Family name 1]"
+    given-names: "[Given name 1]"
+  - family-names: "[Family name 2]"
+    given-names: "[Given name 2]"
+license: MIT
+repository-code: "https://github.com/[github-user]/SAFE-DFL"
+preferred-citation:
+  type: article
+  title: "Cost-aware end-to-end learning for machine learning portfolios: Evidence from Indian equities"
+  authors:
+    - family-names: "[Family name 1]"
+      given-names: "[Given name 1]"
+    - family-names: "[Family name 2]"
+      given-names: "[Given name 2]"
+  journal: "International Review of Financial Analysis"
+  year: 2027
+  notes: "Under review"
